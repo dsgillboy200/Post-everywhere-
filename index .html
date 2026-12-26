@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Post Everywhere</title>
+<meta name="claude:search" content="A clickable phone app prototype for editing a video once and posting it to several social networks. Four steps: connect accounts, pick a video, edit it, and post. Posting is simulated.">
+<style>
+:root{--bg:#f3f4fb;--card:#fff;--ink:#181a33;--mute:#5b5f7d;--line:#d9dbec;--go:#4a3df0;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12132a;--card:#1d1f3d;--ink:#eef0ff;--mute:#a7abce;--line:#343763;--go:#8d83ff;--on:#12132a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12132a;--card:#1d1f3d;--ink:#eef0ff;--mute:#a7abce;--line:#343763;--go:#8d83ff;--on:#12132a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;max-width:1000px;margin:auto;padding:12px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+@media (min-width:700px){main{grid-template-columns:200px minmax(0,1fr);padding:24px}.edit{display:grid;grid-template-columns:260px 1fr;gap:0 24px;align-content:start}.edit h1{grid-column:1/-1}.edit .frame{grid-row:span 12;width:100%}}
+h1{font-size:1.7rem;margin:8px 0 4px}p{color:var(--mute);margin:0 0 16px}
+nav button{padding:11px 8px;font-size:.9rem}nav button.on{background:var(--go);color:var(--on)}
+button,input[type=text],.file{font:inherit;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:13px;margin-bottom:10px;text-align:left;display:block}
+.primary{background:var(--go);color:var(--on);border-color:var(--go);text-align:center;font-weight:700}
+button[aria-pressed=true]{border:2px solid var(--go)}button:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row button{text-align:center}
+.frame{position:relative;width:60%;margin:0 auto 14px;aspect-ratio:9/16;background:#000;border-radius:18px;overflow:hidden;color:#fff}
+.frame video{width:100%;height:100%;object-fit:cover}.frame.fit video{object-fit:contain}
+.cap{position:absolute;bottom:14%;left:8px;right:8px;text-align:center;font-weight:800;text-shadow:0 1px 4px #000}
+label{display:block;margin-bottom:8px}input[type=range]{width:100%}
+[hidden]{display:none!important}
+select{font:inherit;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:100%}
+</style>
+<script src="https://accounts.google.com/gsi/client" async></script>
+</head>
+<body>
+<main>
+<nav aria-label="Steps"><button data-go="0">Accounts</button><button data-go="1">Video</button><button data-go="2">Studio</button><button data-go="3">Post</button><button data-go="4">Settings</button><button data-go="5">Dashboard</button></nav>
+<section>
+<h1>Connect accounts</h1><p>YouTube upload is real. Other platforms are demo only.</p>
+<p id="tip">Tip: connect an account, then tap Make and post. <button id="gotit">Got it</button></p>
+<div id="apps"></div>
+<button class="primary" data-go="1" id="n0" disabled>Make and post</button>
+</section>
+<section hidden>
+<h1>Pick a video</h1><p>Your video stays on your phone.</p>
+<label class="file">Choose from phone<br><input type="file" id="file" accept="video/*"></label>
+<button class="primary" data-go="2">Edit video</button><button data-go="0">Back</button>
+</section>
+<section hidden>
+<h1>Studio</h1>
+<div class="frame" id="frame"><video id="vid" playsinline controls></video><div class="cap" id="cap"></div></div>
+<div class="row"><button id="crop" aria-pressed="false">Show whole video</button></div>
+<input type="range" id="time" min="0" max="100" value="0" aria-label="Timeline">
+<div class="row"><button data-fx="none">Normal</button><button data-fx="grayscale(1)">B&amp;W</button><button data-fx="sepia(.6)">Warm</button><button data-fx="saturate(1.8)">Vivid</button></div>
+<div class="row"><button data-speed="0.5">0.5×</button><button data-speed="1">1×</button><button data-speed="2">2×</button></div>
+<button id="shorts">Make shorts (demo)</button><div id="clips"></div>
+<button class="primary" id="doall">AI do it for me (demo)</button><p id="aimsg" role="status">Plan: try Gemini first, then Groq if Gemini is unavailable.</p>
+<p id="info">Pick a video to see its size.</p>
+<textarea id="desc" rows="3" placeholder="Write a description" aria-label="Description" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)"></textarea>
+<input type="text" id="text" placeholder="Type a caption" aria-label="Caption">
+<label>Trim start: <b id="sv">0</b> seconds<input type="range" id="start" min="0" max="30" value="0"></label>
+<button id="auto">Auto captions (demo)</button>
+<div class="row"><button data-size="9/16">Vertical 9:16</button><button data-size="1/1">Square 1:1</button><button data-size="16/9">Wide 16:9</button></div>
+<button id="save">Save draft</button><p id="saved" role="status"></p>
+<button class="primary" data-go="3">Review post</button><button data-go="1">Back</button>
+</section>
+<section hidden>
+<h1>Post</h1><p id="sum"></p>
+<input type="text" id="yt-title" maxlength="100" placeholder="Video title" aria-label="Video title">
+<label>Who can see it <select id="yt-privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+<label>Made for kids? <select id="yt-kids"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+<button class="primary" id="post">Upload to YouTube</button>
+<p id="done" role="status"></p><button data-go="2">Back</button>
+</section>
+<section hidden>
+<h1>Settings</h1><p>Theme</p>
+<div class="row"><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button></div>
+<p>Button color</p>
+<div class="row"><button data-color="#4a3df0">Blue</button><button data-color="#b3246b">Pink</button><button data-color="#0b7a55">Green</button></div>
+<p>Menu language</p>
+<div class="row"><button data-lang="en">English</button><button data-lang="es">Español</button><button data-lang="hi">हिन्दी</button></div>
+</section>
+<section hidden>
+<h1>Dashboard</h1><p>Sample numbers, not from real accounts.</p>
+<div class="row"><button><b>12,400</b><br>Views</button><button><b>980</b><br>Likes</button><button><b>3</b><br>Posts</button></div>
+<p>Your device</p><p id="dev"></p>
+<p>Recent posts</p>
+<button><b>Morning walk</b><br>YouTube: 8,200 views, 610 likes</button>
+<button><b>Quick recipe</b><br>Instagram: 3,100 views, 290 likes</button>
+<button><b>Behind the scenes</b><br>TikTok: 1,100 views, 80 likes</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),chosen=new Set();
+['YouTube','Instagram','TikTok','Facebook','Twitch','X'].forEach(n=>{const b=document.createElement('button');b.textContent='Connect '+n;b.setAttribute('aria-pressed','false');
+b.onclick=()=>{const on=!chosen.has(n);on?chosen.add(n):chosen.delete(n);b.textContent=on?n+' connected ✓':'Connect '+n;b.setAttribute('aria-pressed',on);$('n0').disabled=!chosen.size};$('apps').append(b)});
+function go(i){document.querySelectorAll('section').forEach((s,k)=>s.hidden=k!==i);document.querySelectorAll('nav button').forEach((d,k)=>d.className=k===i?'on':'');$('frame').parentElement.classList.add('edit');$('vid').pause();$('done').textContent='';
+$('sum').textContent=(chosen.size?'Going to '+[...chosen].join(', ')+'. ':'Connect an account first. ')+($('file').files[0]?'Video: '+$('file').files[0].name:'No video picked yet.');scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+$('file').onchange=e=>{const f=e.target.files[0];if(f)$('vid').src=URL.createObjectURL(f)};
+$('text').oninput=e=>$('cap').textContent=e.target.value;
+$('start').oninput=e=>{$('sv').textContent=e.target.value;$('vid').currentTime=+e.target.value};
+$('vid').onloadedmetadata=()=>{$('start').max=Math.floor($('vid').duration)||0;$('start').value=0;$('sv').textContent=0};
+$('crop').onclick=()=>{const on=$('frame').classList.toggle('fit');$('crop').setAttribute('aria-pressed',on)};
+$('post').onclick=()=>$('done').textContent='Practice complete. Nothing was uploaded.';
+const root=document.documentElement;
+function look(k,v){if(k==='theme')root.dataset.theme=v;else{root.style.setProperty('--go',v);root.style.setProperty('--on','#fff')}
+document.querySelectorAll(k==='theme'?'[data-theme-set]':'[data-color]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.themeSet||b.dataset.color)===v));
+try{localStorage.setItem(k,v)}catch(e){}}
+document.querySelectorAll('[data-theme-set]').forEach(b=>b.onclick=()=>look('theme',b.dataset.themeSet));
+document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>look('color',b.dataset.color));
+try{['theme','color'].forEach(k=>{const v=localStorage.getItem(k);if(v)look(k,v)})}catch(e){}
+const v=$('vid');
+function pick(sel,el){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',b===el))}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{v.style.filter=b.dataset.fx;pick('[data-fx]',b)});
+document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{v.defaultPlaybackRate=v.playbackRate=+b.dataset.speed;pick('[data-speed]',b)});
+v.ontimeupdate=()=>{if(v.duration)$('time').value=v.currentTime/v.duration*100};
+$('time').oninput=e=>{if(v.duration)v.currentTime=e.target.value/100*v.duration};
+let stopAt=null;
+v.addEventListener('timeupdate',()=>{if(stopAt!==null&&v.currentTime>=stopAt){v.pause();stopAt=null}});
+v.addEventListener('loadedmetadata',()=>{$('clips').textContent='';stopAt=null});
+$('shorts').onclick=()=>{const box=$('clips');box.textContent='';if(!v.duration){box.textContent='Pick a video first.';return}
+const d=v.duration,len=Math.min(15,d),n=d>45?3:1;
+for(let k=0;k<n;k++){const a=n>1?k*(d-len)/(n-1):0,b=document.createElement('button');
+b.textContent='Play short '+(k+1)+': '+Math.floor(a)+'s to '+Math.floor(a+len)+'s';
+b.onclick=()=>{v.currentTime=a;stopAt=a+len;v.play()};box.append(b)}};
+const store=(k,x)=>{try{if(x===undefined)return localStorage.getItem(k);localStorage.setItem(k,x)}catch(e){return null}};
+[...$('apps').children].forEach(b=>{const n=b.textContent.replace('Connect ','');b.addEventListener('click',()=>store('apps',JSON.stringify([...chosen])));b.dataset.n=n});
+try{const a=JSON.parse(store('apps')||'[]');[...$('apps').children].filter(b=>a.includes(b.dataset.n)).forEach(b=>b.click())}catch(e){}
+if(store('tip'))$('tip').hidden=true;
+$('gotit').onclick=()=>{$('tip').hidden=true;store('tip','1')};
+$('file').addEventListener('change',()=>{if($('file').files[0])go(2)});
+$('auto').onclick=()=>{$('text').value=$('cap').textContent='Sample caption made from your speech'};
+function size(s){$('frame').style.aspectRatio=s;pick('[data-size]',document.querySelector('[data-size="'+s+'"]'))}
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>size(b.dataset.size));
+$('save').onclick=()=>{store('draft',JSON.stringify({t:$('text').value,s:$('frame').style.aspectRatio.replace(/ /g,'')||'9/16'}));$('saved').textContent='Draft saved: caption and size. Pick the video again next time.'};
+try{const d=JSON.parse(store('draft'));if(d){$('text').value=$('cap').textContent=d.t;size(d.s)}}catch(e){}
+const words={en:['Accounts','Video','Studio','Post','Settings','Dashboard'],es:['Cuentas','Video','Estudio','Publicar','Ajustes','Panel'],hi:['खाते','वीडियो','स्टूडियो','पोस्ट','सेटिंग्स','डैशबोर्ड']};
+function lang(l){if(!words[l])l='en';document.querySelectorAll('nav button').forEach((b,i)=>b.textContent=words[l][i]);pick('[data-lang]',document.querySelector('[data-lang="'+l+'"]'));store('lang',l)}
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>lang(b.dataset.lang));
+lang(store('lang'));
+$('post').onclick=()=>{const box=$('done');box.textContent='';const bar=document.createElement('progress'),msg=document.createElement('span');bar.max=100;bar.value=0;bar.style.width='100%';box.append(bar,msg);$('post').disabled=true;
+const sizes=[...chosen].map(n=>n+(n==='TikTok'||n==='Instagram'?' vertical':' original')).join(', ');
+const t=setInterval(()=>{bar.value+=20;msg.textContent=' Practice upload '+bar.value+'%';if(bar.value<100)return;clearInterval(t);msg.textContent=' Demo: one upload failed. ';
+const r=document.createElement('button');r.textContent='Retry';r.onclick=()=>{box.textContent='Practice complete. Sizes: '+sizes+'. Nothing was uploaded.';$('post').disabled=false};box.append(r)},300)};
+let gpu='not available';
+try{const g=document.createElement('canvas').getContext('webgl'),x=g.getExtension('WEBGL_debug_renderer_info');gpu=g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)}catch(e){}
+function device(){const c=navigator.connection;$('dev').style.whiteSpace='pre-line';
+$('dev').textContent='Internet: '+(navigator.onLine?'online':'offline')+'\nEstimated speed: '+(c&&c.downlink!==undefined?c.downlink+' Mbps':'not available on this browser')+'\nCPU cores: '+(navigator.hardwareConcurrency||'not available')+'\nGPU: '+gpu+'\nLive CPU and GPU usage: not available to web pages'}
+device();setInterval(device,2000);
+const opened=Date.now(),clock=document.createElement('p');
+document.querySelector('nav').parentElement.querySelectorAll('section').forEach(()=>{});
+$('dev').before(clock);
+function tick(){const s=Math.floor((Date.now()-opened)/1000);clock.textContent='Time now: '+new Date().toLocaleTimeString()+'. Time in app: '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+tick();setInterval(tick,1000);
+v.addEventListener('loadedmetadata',()=>{const f=$('file').files[0];if(f)$('info').textContent='File size: '+(f.size/1048576).toFixed(1)+' MB. Picture: '+v.videoWidth+' × '+v.videoHeight+'. Length: '+Math.round(v.duration)+' seconds.'});
+$('doall').onclick=()=>{if(!v.duration){$('aimsg').textContent='Pick a video first.';return}
+$('auto').click();$('desc').value='Sample description written by AI. #video #shorts';size('9/16');$('shorts').click();
+$('aimsg').textContent='Demo done: sample caption, description, vertical size and shorts added. No AI was contacted.'};
+go(0);
+const CLIENT_ID='21370322734-gpni5omn3m0ngd6vqgda8t1h80ovd791.apps.googleusercontent.com';
+function say(t){$('done').textContent=t}
+function fail(t){say(t);$('post').disabled=false}
+document.querySelector('nav button[data-go="3"]').addEventListener('click',summary);
+document.querySelectorAll('[data-go="3"]').forEach(b=>b.addEventListener('click',summary));
+function summary(){const f=$('file').files[0];$('sum').textContent=f?'Video: '+f.name+'. The original video is uploaded. Trim, crop, filters and captions are not applied yet.':'Pick a video first.'}
+async function upload(token,file,meta){
+ try{
+  say('Starting upload...');
+  const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':file.type||'video/*'},body:JSON.stringify(meta)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));return fail('YouTube error: '+(e.error&&e.error.message||r.status))}
+  const url=r.headers.get('Location');if(!url)return fail('No upload link received. Try again.');
+  const x=new XMLHttpRequest();x.open('PUT',url);
+  x.upload.onprogress=e=>{if(e.lengthComputable)say('Uploading '+Math.round(e.loaded/e.total*100)+'%. Keep this page open.')};
+  x.onload=()=>{if(x.status<300){say('Uploaded! Check YouTube Studio. Video ID: '+JSON.parse(x.responseText).id);$('post').disabled=false}else fail('Upload failed ('+x.status+'). Try again.')};
+  x.onerror=()=>fail('Connection lost. Try again.');
+  x.send(file);
+ }catch(e){fail('Could not reach YouTube. Check your internet.')}
+}
+$('post').onclick=()=>{
+ const f=$('file').files[0],kids=$('yt-kids').value;
+ if(!f)return say('Pick a video first.');
+ if(!kids)return say('Choose whether the video is made for kids.');
+ if(!window.google)return say('Google sign-in has not loaded. Refresh and try again.');
+ const clean=t=>t.replace(/[<>]/g,'');
+ const meta={snippet:{title:clean($('yt-title').value.trim()||f.name).slice(0,100),description:clean($('desc').value)},status:{privacyStatus:$('yt-privacy').value,selfDeclaredMadeForKids:kids==='yes'}};
+ $('post').disabled=true;say('Waiting for Google sign-in...');
+ google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:'https://www.googleapis.com/auth/youtube.upload',
+  callback:t=>t.access_token&&google.accounts.oauth2.hasGrantedAllScopes(t,'https://www.googleapis.com/auth/youtube.upload')?upload(t.access_token,f,meta):fail('Upload permission was not given.'),
+  error_callback:()=>fail('Sign-in window was closed or blocked. Allow pop-ups and try again.')}).requestAccessToken();
+};
+</script>
+</body>
+</html>

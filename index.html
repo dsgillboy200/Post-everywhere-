@@ -25,16 +25,22 @@ button[aria-pressed=true]{border:2px solid var(--go)}button:disabled{opacity:.45
 .cap{position:absolute;bottom:14%;left:8px;right:8px;text-align:center;font-weight:800;text-shadow:0 1px 4px #000}
 label{display:block;margin-bottom:8px}input[type=range]{width:100%}
 [hidden]{display:none!important}
+select{font:inherit;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:100%}
+a.go{display:block;border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;color:var(--ink);text-decoration:none}
 </style>
+<script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
 <main>
 <nav aria-label="Steps"><button data-go="0">Accounts</button><button data-go="1">Video</button><button data-go="2">Studio</button><button data-go="3">Post</button><button data-go="4">Settings</button><button data-go="5">Dashboard</button></nav>
 <section>
-<h1>Connect accounts</h1><p>Practice only. No real account is connected.</p>
-<p id="tip">Tip: connect an account, then tap Make and post. <button id="gotit">Got it</button></p>
-<div id="apps"></div>
-<button class="primary" data-go="1" id="n0" disabled>Make and post</button>
+<h1>Connect accounts</h1><p>YouTube upload is real. Other platforms are demo only.</p>
+<p id="tip">Tip: sign in, then tap Make and post. <button id="gotit">Got it</button></p>
+<button class="primary" id="login">Sign in with Google (YouTube)</button><button id="logout" hidden>Sign out</button><p id="who" role="status">Not signed in.</p>
+<div id="apps" hidden></div>
+<p>Other accounts: sign in on their official site and upload there yourself.</p>
+<a class="go" href="https://www.instagram.com/accounts/login/" target="_blank" rel="noopener">Open Instagram login</a><a class="go" href="https://www.tiktok.com/login" target="_blank" rel="noopener">Open TikTok login</a><a class="go" href="https://www.facebook.com/login" target="_blank" rel="noopener">Open Facebook login</a><a class="go" href="https://x.com/i/flow/login" target="_blank" rel="noopener">Open X login</a><a class="go" href="https://www.twitch.tv/login" target="_blank" rel="noopener">Open Twitch login</a>
+<button class="primary" data-go="1" id="n0">Make and post</button>
 </section>
 <section hidden>
 <h1>Pick a video</h1><p>Your video stays on your phone.</p>
@@ -61,7 +67,10 @@ label{display:block;margin-bottom:8px}input[type=range]{width:100%}
 </section>
 <section hidden>
 <h1>Post</h1><p id="sum"></p>
-<button class="primary" id="post">Post (practice)</button>
+<input type="text" id="yt-title" maxlength="100" placeholder="Video title" aria-label="Video title">
+<label>Who can see it <select id="yt-privacy"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select></label>
+<label>Made for kids? <select id="yt-kids"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+<button class="primary" id="post">Upload to YouTube</button>
 <p id="done" role="status"></p><button data-go="2">Back</button>
 </section>
 <section hidden>
@@ -86,7 +95,7 @@ label{display:block;margin-bottom:8px}input[type=range]{width:100%}
 const $=id=>document.getElementById(id),chosen=new Set();
 ['YouTube','Instagram','TikTok','Facebook','Twitch','X'].forEach(n=>{const b=document.createElement('button');b.textContent='Connect '+n;b.setAttribute('aria-pressed','false');
 b.onclick=()=>{const on=!chosen.has(n);on?chosen.add(n):chosen.delete(n);b.textContent=on?n+' connected ✓':'Connect '+n;b.setAttribute('aria-pressed',on);$('n0').disabled=!chosen.size};$('apps').append(b)});
-function go(i){document.querySelectorAll('section').forEach((s,k)=>s.hidden=k!==i);document.querySelectorAll('nav button').forEach((d,k)=>d.className=k===i?'on':'');$('frame').parentElement.classList.add('edit');$('post').disabled=!chosen.size;$('vid').pause();$('done').textContent='';
+function go(i){document.querySelectorAll('section').forEach((s,k)=>s.hidden=k!==i);document.querySelectorAll('nav button').forEach((d,k)=>d.className=k===i?'on':'');$('frame').parentElement.classList.add('edit');$('vid').pause();$('done').textContent='';
 $('sum').textContent=(chosen.size?'Going to '+[...chosen].join(', ')+'. ':'Connect an account first. ')+($('file').files[0]?'Video: '+$('file').files[0].name:'No video picked yet.');scrollTo(0,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
 $('file').onchange=e=>{const f=e.target.files[0];if(f)$('vid').src=URL.createObjectURL(f)};
@@ -150,6 +159,48 @@ $('doall').onclick=()=>{if(!v.duration){$('aimsg').textContent='Pick a video fir
 $('auto').click();$('desc').value='Sample description written by AI. #video #shorts';size('9/16');$('shorts').click();
 $('aimsg').textContent='Demo done: sample caption, description, vertical size and shorts added. No AI was contacted.'};
 go(0);
+const CLIENT_ID='21370322734-gpni5omn3m0ngd6vqgda8t1h80ovd791.apps.googleusercontent.com';
+function say(t){$('done').textContent=t}
+const SCOPE='https://www.googleapis.com/auth/youtube.upload';
+let token=null,until=0;
+[...$('apps').children].forEach(b=>{if(b.dataset.n==='YouTube')b.hidden=true});
+function signIn(ok,no){
+ if(!window.google)return no('Google sign-in has not loaded. Refresh and try again.');
+ google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,prompt:'select_account',
+  callback:t=>{if(!t.access_token||!google.accounts.oauth2.hasGrantedAllScopes(t,SCOPE))return no('Upload permission was not given.');
+   token=t.access_token;until=Date.now()+(t.expires_in-60)*1000;
+   $('who').textContent='Signed in. YouTube upload is allowed.';$('login').hidden=true;$('logout').hidden=false;ok(token)},
+  error_callback:()=>no('Sign-in window was closed or blocked. Allow pop-ups and try again.')}).requestAccessToken();
+}
+$('login').onclick=()=>signIn(()=>{},m=>$('who').textContent=m);
+$('logout').onclick=()=>{if(token&&window.google)google.accounts.oauth2.revoke(token,()=>{});token=null;until=0;$('who').textContent='Signed out.';$('login').hidden=false;$('logout').hidden=true};
+function fail(t){say(t);$('post').disabled=false}
+document.querySelector('nav button[data-go="3"]').addEventListener('click',summary);
+document.querySelectorAll('[data-go="3"]').forEach(b=>b.addEventListener('click',summary));
+function summary(){const f=$('file').files[0];$('sum').textContent=f?'Video: '+f.name+'. The original video is uploaded. Trim, crop, filters and captions are not applied yet.':'Pick a video first.'}
+async function upload(token,file,meta){
+ try{
+  say('Starting upload...');
+  const r=await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':file.type||'video/*'},body:JSON.stringify(meta)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));return fail('YouTube error: '+(e.error&&e.error.message||r.status))}
+  const url=r.headers.get('Location');if(!url)return fail('No upload link received. Try again.');
+  const x=new XMLHttpRequest();x.open('PUT',url);
+  x.upload.onprogress=e=>{if(e.lengthComputable)say('Uploading '+Math.round(e.loaded/e.total*100)+'%. Keep this page open.')};
+  x.onload=()=>{if(x.status<300){say('Uploaded! Check YouTube Studio. Video ID: '+JSON.parse(x.responseText).id);$('post').disabled=false}else fail('Upload failed ('+x.status+'). Try again.')};
+  x.onerror=()=>fail('Connection lost. Try again.');
+  x.send(file);
+ }catch(e){fail('Could not reach YouTube. Check your internet.')}
+}
+$('post').onclick=()=>{
+ const f=$('file').files[0],kids=$('yt-kids').value;
+ if(!f)return say('Pick a video first.');
+ if(!kids)return say('Choose whether the video is made for kids.');
+  const clean=t=>t.replace(/[<>]/g,'');
+ const meta={snippet:{title:clean($('yt-title').value.trim()||f.name).slice(0,100),description:clean($('desc').value)},status:{privacyStatus:$('yt-privacy').value,selfDeclaredMadeForKids:kids==='yes'}};
+ $('post').disabled=true;
+ if(token&&Date.now()<until)return upload(token,f,meta);
+ say('Waiting for Google sign-in...');signIn(t=>upload(t,f,meta),fail);
+};
 </script>
 </body>
 </html>

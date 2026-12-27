@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Post Everywhere</title>
+<title>Gillroka</title>
 <meta name="claude:search" content="A clickable phone app prototype for editing a video once and posting it to several social networks. Four steps: connect accounts, pick a video, edit it, and post. Posting is simulated.">
 <style>
 :root{--bg:#f3f4fb;--card:#fff;--ink:#181a33;--mute:#5b5f7d;--line:#d9dbec;--go:#4a3df0;--on:#fff;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
@@ -57,11 +57,14 @@ nav button{margin:0!important;padding:5px 2px!important;font-size:.65rem!importa
 #w{position:fixed;top:60px;right:8px;z-index:7;width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.85rem;white-space:pre-line}
 @media (min-width:1100px){body:not(.now) main{margin-right:260px}}
 input[type=color]{width:100%;height:42px}
+#aib{position:fixed;right:12px;bottom:84px;z-index:8;width:60px;height:60px;border-radius:50%;padding:0;border:0;background:linear-gradient(135deg,#4a3df0,#e0489a);box-shadow:0 6px 20px #0007}
+#ai{position:fixed;right:8px;left:8px;bottom:152px;z-index:8;max-width:360px;margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px}
+#log{max-height:34vh;overflow:auto;white-space:pre-wrap;margin-bottom:8px}#ai .row button{text-align:center;margin:0}
 </style>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
-<header><i></i>Post Everywhere<span id="clk"></span><button id="wbtn">Widget</button></header>
+<header><i></i>Gillroka<span id="clk"></span><button id="wbtn">Widget</button></header>
 <div id="w" hidden></div>
 <main>
 <nav aria-label="Steps"><button data-go="0">Accounts</button><button data-go="1">Video</button><button data-go="2">Studio</button><button data-go="3">Post</button><button data-go="4">Settings</button><button data-go="5">Dashboard</button></nav>
@@ -112,15 +115,20 @@ input[type=color]{width:100%;height:42px}
 <div class="row"><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button></div>
 <p>Button color</p>
 <div class="row"><button data-color="#4a3df0">Blue</button><button data-color="#b3246b">Pink</button><button data-color="#0b7a55">Green</button></div>
-<p>Accent colour</p><input type="color" id="acc" value="#4a3df0" aria-label="Accent colour"><p>Background colour</p><input type="color" id="bgc" value="#0b0d17" aria-label="Background colour"><label class="file">Upload wallpaper<input type="file" id="wall" accept="image/*"></label><div class="row"><button id="wide">Compact / full width</button><button id="reset">Reset look</button></div>
+<p>Accent colour</p><input type="color" id="acc" value="#4a3df0" aria-label="Accent colour"><p>Background colour</p><input type="color" id="bgc" value="#0b0d17" aria-label="Background colour"><label class="file">Choose wallpaper from Gallery<input type="file" id="wall" accept="image/*"></label><div class="row"><button id="wide">Compact / full width</button><button id="reset">Reset look</button></div>
+<p>AI: Gemini API key (saved only on this device)</p><input type="text" id="key" autocomplete="off" placeholder="Paste key from aistudio.google.com" style="-webkit-text-security:disc"><p>Ready themes</p><div class="row"><button data-t="#0b0d17,#151827,#eef0ff,#4a3df0">Night</button><button data-t="#06141f,#0e2433,#e6f7ff,#0077b6">Ocean</button><button data-t="#1a0b12,#2b1420,#ffeef5,#b3246b">Rose</button></div>
+<div class="row"><button data-t="#071a10,#10291b,#ecfff3,#0b7a55">Forest</button><button data-t="#1c1005,#2e1c0a,#fff5e6,#b45309">Saffron</button><button data-t="#f3f4fb,#ffffff,#181a33,#4a3df0">Light</button></div>
+<p>Box colour</p><input type="color" id="cardc" value="#151827" aria-label="Box colour"><p>Text colour</p><input type="color" id="inkc" value="#eef0ff" aria-label="Text colour">
 <p>Menu language</p>
-<div class="row"><button data-lang="en">English</button><button data-lang="es">Español</button><button data-lang="hi">हिन्दी</button></div>
+<div class="row"><button data-lang="en">English</button><button data-lang="es">Español</button><button data-lang="hi">हिन्दी</button></div><div class="row"><button data-lang="pa">ਪੰਜਾਬੀ</button><button data-lang="ur">اردو</button><button data-lang="fr">Français</button></div>
 </section>
 <section hidden>
-<h1>Dashboard</h1><a class="go" href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio for real views and likes</a><p id="dev" hidden></p>
+<h1>Dashboard</h1><a class="go" href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio for real views and likes</a><button class="primary" id="stats">Show my live channel stats</button><div id="st" style="white-space:pre-line"></div><p id="dev" hidden></p>
 </section>
 <aside id="mirror"><p>Live phone preview</p><div class="phone"><video id="mv" muted playsinline></video><div class="cap" id="mc"></div></div></aside>
 </main>
+<button id="aib" aria-label="AI assistant"><svg viewBox="0 0 24 24" width="32" height="32" fill="#fff"><path d="M11 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></svg></button>
+<div id="ai" hidden><div id="log">Sat Sri Akal! Type or speak.</div><input type="text" id="q" placeholder="e.g. caption likho te video vivid karo" aria-label="Message to AI"><div class="row"><button id="mic">🎤 Punjabi</button><button class="primary" id="send">Send</button></div></div>
 <script>
 const $=id=>document.getElementById(id),chosen=new Set();
 ['YouTube','Instagram','TikTok','Facebook','Twitch','X'].forEach(n=>{const b=document.createElement('button');b.textContent='Connect '+n;b.setAttribute('aria-pressed','false');
@@ -166,7 +174,7 @@ function size(s){$('frame').style.aspectRatio=s;pick('[data-size]',document.quer
 document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>size(b.dataset.size));
 $('save').onclick=()=>{store('draft',JSON.stringify({t:$('text').value,s:$('frame').style.aspectRatio.replace(/ /g,'')||'9/16'}));$('saved').textContent='Draft saved: caption and size. Pick the video again next time.'};
 try{const d=JSON.parse(store('draft'));if(d){$('text').value=$('cap').textContent=d.t;size(d.s)}}catch(e){}
-const words={en:['Accounts','Video','Studio','Post','Settings','Dashboard'],es:['Cuentas','Video','Estudio','Publicar','Ajustes','Panel'],hi:['खाते','वीडियो','स्टूडियो','पोस्ट','सेटिंग्स','डैशबोर्ड']};
+const words={pa:['ਖਾਤੇ','ਵੀਡੀਓ','ਸਟੂਡੀਓ','ਪੋਸਟ','ਸੈਟਿੰਗ','ਡੈਸ਼ਬੋਰਡ'],ur:['اکاؤنٹس','ویڈیو','اسٹوڈیو','پوسٹ','ترتیبات','ڈیش بورڈ'],fr:['Comptes','Vidéo','Studio','Publier','Réglages','Tableau'],en:['Accounts','Video','Studio','Post','Settings','Dashboard'],es:['Cuentas','Video','Estudio','Publicar','Ajustes','Panel'],hi:['खाते','वीडियो','स्टूडियो','पोस्ट','सेटिंग्स','डैशबोर्ड']};
 function lang(l){if(!words[l])l='en';document.querySelectorAll('nav button').forEach((b,i)=>b.textContent=words[l][i]);pick('[data-lang]',document.querySelector('[data-lang="'+l+'"]'));store('lang',l)}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>lang(b.dataset.lang));
 lang(store('lang'));
@@ -191,13 +199,13 @@ $('aimsg').textContent='Demo done: sample caption, description, vertical size an
 go(0);
 const CLIENT_ID='21370322734-gpni5omn3m0ngd6vqgda8t1h80ovd791.apps.googleusercontent.com';
 function say(t){$('done').textContent=t}
-const SCOPE='https://www.googleapis.com/auth/youtube.upload';
+const SCOPE='https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 let token=null,until=0;
 [...$('apps').children].forEach(b=>{if(b.dataset.n==='YouTube')b.hidden=true});
 function signIn(ok,no){
  if(!window.google)return no('Google sign-in has not loaded. Refresh and try again.');
  google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,prompt:'select_account',
-  callback:t=>{if(!t.access_token||!google.accounts.oauth2.hasGrantedAllScopes(t,SCOPE))return no('Upload permission was not given.');
+  callback:t=>{if(!t.access_token||!google.accounts.oauth2.hasGrantedAllScopes(t,...SCOPE.split(' ')))return no('Upload permission was not given.');
    token=t.access_token;until=Date.now()+(t.expires_in-60)*1000;
    $('who').textContent='Signed in. YouTube upload is allowed.';$('login').hidden=true;$('logout').hidden=false;ok(token)},
   error_callback:()=>no('Sign-in window was closed or blocked. Allow pop-ups and try again.')}).requestAccessToken();
@@ -282,7 +290,49 @@ function bg(x){if(x){document.body.style.backgroundColor=x;$('bgc').value=x}}
 bg(store('bg'));$('bgc').oninput=e=>{bg(e.target.value);store('bg',e.target.value)};
 document.body.classList.toggle('full',store('full')==='1');
 $('wide').onclick=()=>store('full',document.body.classList.toggle('full')?'1':'0');
-$('reset').onclick=()=>{['wall','bg','color','theme','full'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+$('reset').onclick=()=>{['wall','bg','color','theme','full','card','ink'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+async function yt(path){const r=await fetch('https://www.googleapis.com/youtube/v3/'+path,{headers:{Authorization:'Bearer '+token}}),j=await r.json();if(!r.ok)throw Error(j.error.message);return j}
+let statsOn=false;
+async function stats(){const box=$('st');try{
+ const c=(await yt('channels?part=snippet,statistics,contentDetails&mine=true')).items?.[0];if(!c)return box.textContent='No YouTube channel on this account.';
+ let t=c.snippet.title+'\nSubscribers: '+c.statistics.subscriberCount+'\nTotal views: '+c.statistics.viewCount+'\nVideos: '+c.statistics.videoCount+'\n';
+ const p=await yt('playlistItems?part=contentDetails&maxResults=10&playlistId='+c.contentDetails.relatedPlaylists.uploads),ids=p.items.map(i=>i.contentDetails.videoId);
+ if(ids.length)(await yt('videos?part=snippet,statistics&id='+ids.join(','))).items.forEach(x=>t+='\n'+x.snippet.title+'\nViews '+(x.statistics.viewCount||0)+' · Likes '+(x.statistics.likeCount||0)+'\n');
+ box.textContent=t+'\nUpdated '+new Date().toLocaleTimeString()}catch(e){box.textContent='Could not load: '+e.message}}
+$('stats').onclick=()=>{statsOn=true;token&&Date.now()<until?stats():signIn(stats,m=>$('st').textContent=m)};
+setInterval(()=>{if(statsOn&&token&&Date.now()<until&&!document.hidden&&$('st').offsetParent)stats()},60000);
+$('key').value=store('gkey')||'';$('key').onchange=e=>store('gkey',e.target.value.trim());
+$('aib').onclick=()=>$('ai').hidden=!$('ai').hidden;
+const hist=[];
+function note(t){$('log').textContent+='\n'+t;$('log').scrollTop=1e6}
+function act(a){const x=String(a.value??'');
+ if(a.do==='caption'){$('text').value=$('cap').textContent=x}
+ else if(a.do==='title')$('yt-title').value=x.slice(0,100);
+ else if(a.do==='description')$('desc').value=x;
+ else if(a.do==='filter'){const m={normal:'none',bw:'grayscale(1)',warm:'sepia(.6)',vivid:'saturate(1.8)'};if(m[x])document.querySelector('[data-fx="'+m[x]+'"]').click()}
+ else if(a.do==='size'){if(['9/16','1/1','16/9'].includes(x))size(x)}
+ else if(a.do==='trimstart'){$('start').value=x;$('start').dispatchEvent(new Event('input',{bubbles:true}))}
+ else if(a.do==='trimend')$('end').value=x;
+ else if(a.do==='page'){const i=['accounts','video','studio','post','settings','dashboard'].indexOf(x);if(i>=0)document.querySelectorAll('nav button')[i].click()}
+ if(a.do!=='title'&&a.do!=='description'&&a.do!=='page')edited=null}
+async function ask(voice){const q=$('q').value.trim(),key=store('gkey');if(!q)return;
+ if(!key)return note('Settings vich Gemini API key paao.');
+ $('q').value='';note('You: '+q);hist.push({role:'user',parts:[{text:q}]});
+ const sys='You are the helper inside the video app Gillroka. Reply briefly in the user language. Return JSON {"reply":string,"actions":[{"do":"caption|title|description|filter|size|trimstart|trimend|page","value":string}]}. filter: normal,bw,warm,vivid. size: 9/16,1/1,16/9. trim values are seconds. page: accounts,video,studio,post,settings,dashboard. You cannot watch the video, pick files, export or upload; ask the user to tap those buttons.';
+ try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:hist.slice(-9),generationConfig:{responseMimeType:'application/json'}})}),j=await r.json();
+  if(!r.ok)throw Error(j.error.message);
+  const out=j.candidates[0].content.parts.map(p=>p.text||'').join(''),d=JSON.parse(out);hist.push({role:'model',parts:[{text:out}]});
+  (d.actions||[]).forEach(act);note('AI: '+d.reply);
+  if(voice&&window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(d.reply))
+ }catch(e){hist.pop();note('AI error: '+e.message)}}
+$('send').onclick=()=>ask();$('q').onkeydown=e=>{if(e.key==='Enter')ask()};
+$('mic').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return note('Voice is not supported here. Try Chrome.');
+ const r=new R();r.lang='pa-IN';r.onresult=e=>{$('q').value=e.results[0][0].transcript;ask(true)};r.onerror=e=>note('Mic error: '+e.error);r.start();note('Listening...')};
+const css=(k,x)=>{if(!x)return;document.documentElement.style.setProperty(k,x);if(k==='--ink')document.documentElement.style.setProperty('--mute',x)};
+$('cardc').oninput=e=>{css('--card',e.target.value);store('card',e.target.value)};
+$('inkc').oninput=e=>{css('--ink',e.target.value);store('ink',e.target.value)};
+css('--card',store('card'));css('--ink',store('ink'));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const [g,c,i,a]=b.dataset.t.split(',');bg(g);store('bg',g);css('--card',c);store('card',c);css('--ink',i);store('ink',i);look('color',a);$('bgc').value=g;$('cardc').value=c;$('inkc').value=i;$('acc').value=a});
 </script>
 </body>
 </html>

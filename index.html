@@ -27,10 +27,30 @@ label{display:block;margin-bottom:8px}input[type=range]{width:100%}
 [hidden]{display:none!important}
 select{font:inherit;padding:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;width:100%}
 a.go{display:block;border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:10px;color:var(--ink);text-decoration:none}
+
+:root[data-theme="dark"]{--bg:#0b0d17;--card:#151827;--line:#2a2f48}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);font-weight:800}
+header span{margin-left:auto;font-size:.8rem;color:var(--mute);font-weight:400}
+header i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--go),#e0489a)}
+section{border-radius:18px;min-width:0;box-shadow:0 10px 30px #0003}
+.primary{background-image:linear-gradient(135deg,transparent,#0004)}
+nav button{text-align:center;overflow-wrap:anywhere}
+nav button::before{display:block;font-size:1.2rem}
+nav button:nth-child(1)::before{content:"👤"}nav button:nth-child(2)::before{content:"🎬"}nav button:nth-child(3)::before{content:"✂️"}nav button:nth-child(4)::before{content:"🚀"}nav button:nth-child(5)::before{content:"⚙️"}nav button:nth-child(6)::before{content:"📊"}
+#mirror{display:none}
+@media (max-width:699px){main{display:block;padding:10px 10px 96px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);gap:3px;background:var(--card);border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px))}
+nav button{margin:0;padding:5px 1px;font-size:.65rem;border:0}}
+@media (min-width:700px){main{max-width:1280px}nav{grid-column:1;grid-row:1}section{grid-column:2;grid-row:1}nav button{text-align:left}nav button::before{display:inline;margin-right:8px}}
+@media (min-width:1100px){main{grid-template-columns:200px minmax(0,1fr) 290px}
+#mirror{display:block;grid-column:3;grid-row:1;text-align:center}
+.phone{position:relative;aspect-ratio:9/16;border:8px solid #05060a;border-radius:34px;overflow:hidden;background:#000;color:#fff}
+.phone video{width:100%;height:100%;object-fit:cover}}
 </style>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
+<header><i></i>Post Everywhere<span>Creator Studio</span></header>
 <main>
 <nav aria-label="Steps"><button data-go="0">Accounts</button><button data-go="1">Video</button><button data-go="2">Studio</button><button data-go="3">Post</button><button data-go="4">Settings</button><button data-go="5">Dashboard</button></nav>
 <section>
@@ -90,6 +110,7 @@ a.go{display:block;border:1px solid var(--line);border-radius:12px;padding:13px;
 <button><b>Quick recipe</b><br>Instagram: 3,100 views, 290 likes</button>
 <button><b>Behind the scenes</b><br>TikTok: 1,100 views, 80 likes</button>
 </section>
+<aside id="mirror"><p>Live phone preview</p><div class="phone"><video id="mv" muted playsinline></video><div class="cap" id="mc"></div></div></aside>
 </main>
 <script>
 const $=id=>document.getElementById(id),chosen=new Set();
@@ -201,6 +222,10 @@ $('post').onclick=()=>{
  if(token&&Date.now()<until)return upload(token,f,meta);
  say('Waiting for Google sign-in...');signIn(t=>upload(t,f,meta),fail);
 };
+const mv=$('mv');
+function mirror(){if(mv.src!==v.src&&v.src)mv.src=v.src;mv.style.filter=v.style.filter;$('mc').textContent=$('cap').textContent;
+if(v.src){if(Math.abs(mv.currentTime-v.currentTime)>.4)mv.currentTime=v.currentTime;mv.playbackRate=v.playbackRate;if(v.paused)mv.pause();else mv.play().catch(()=>{})}}
+setInterval(mirror,300);
 </script>
 </body>
 </html>

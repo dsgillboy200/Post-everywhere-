@@ -46,11 +46,23 @@ nav button{margin:0;padding:5px 1px;font-size:.65rem;border:0}}
 #mirror{display:block;grid-column:3;grid-row:1;text-align:center}
 .phone{position:relative;aspect-ratio:9/16;border:8px solid #05060a;border-radius:34px;overflow:hidden;background:#000;color:#fff}
 .phone video{width:100%;height:100%;object-fit:cover}}
+
+#auto,#doall,#aimsg,#shorts,#clips,#mirror,#tip{display:none!important}
+body{min-height:100vh;background-size:cover;background-attachment:fixed}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:6}header button{width:auto;margin:0;padding:6px 10px}header span{font-variant-numeric:tabular-nums}
+main{display:block!important;max-width:760px!important;padding:14px 10px 100px!important}
+body.full main{max-width:1200px!important}
+nav{position:fixed!important;left:0;right:0;bottom:0;z-index:5;display:flex!important;justify-content:center;gap:4px!important;background:var(--card);border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px))!important}
+nav button{margin:0!important;padding:5px 2px!important;font-size:.65rem!important;border:0!important;max-width:96px;text-align:center!important}nav button::before{display:block!important;margin:0!important}
+#w{position:fixed;top:60px;right:8px;z-index:7;width:230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:.85rem;white-space:pre-line}
+@media (min-width:1100px){body:not(.now) main{margin-right:260px}}
+input[type=color]{width:100%;height:42px}
 </style>
 <script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
-<header><i></i>Post Everywhere<span>Creator Studio</span></header>
+<header><i></i>Post Everywhere<span id="clk"></span><button id="wbtn">Widget</button></header>
+<div id="w" hidden></div>
 <main>
 <nav aria-label="Steps"><button data-go="0">Accounts</button><button data-go="1">Video</button><button data-go="2">Studio</button><button data-go="3">Post</button><button data-go="4">Settings</button><button data-go="5">Dashboard</button></nav>
 <section>
@@ -82,6 +94,8 @@ nav button{margin:0;padding:5px 1px;font-size:.65rem;border:0}}
 <label>Trim start: <b id="sv">0</b> seconds<input type="range" id="start" min="0" max="30" value="0"></label>
 <button id="auto">Auto captions (demo)</button>
 <div class="row"><button data-size="9/16">Vertical 9:16</button><button data-size="1/1">Square 1:1</button><button data-size="16/9">Wide 16:9</button></div>
+<label>Trim end (seconds, empty = full)<input type="text" id="end" inputmode="numeric"></label>
+<button class="primary" id="export">Save edited video</button><p id="ex" role="status"></p>
 <button id="save">Save draft</button><p id="saved" role="status"></p>
 <button class="primary" data-go="3">Review post</button><button data-go="1">Back</button>
 </section>
@@ -98,17 +112,12 @@ nav button{margin:0;padding:5px 1px;font-size:.65rem;border:0}}
 <div class="row"><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button></div>
 <p>Button color</p>
 <div class="row"><button data-color="#4a3df0">Blue</button><button data-color="#b3246b">Pink</button><button data-color="#0b7a55">Green</button></div>
+<p>Accent colour</p><input type="color" id="acc" value="#4a3df0" aria-label="Accent colour"><p>Background colour</p><input type="color" id="bgc" value="#0b0d17" aria-label="Background colour"><label class="file">Upload wallpaper<input type="file" id="wall" accept="image/*"></label><div class="row"><button id="wide">Compact / full width</button><button id="reset">Reset look</button></div>
 <p>Menu language</p>
 <div class="row"><button data-lang="en">English</button><button data-lang="es">Español</button><button data-lang="hi">हिन्दी</button></div>
 </section>
 <section hidden>
-<h1>Dashboard</h1><p>Sample numbers, not from real accounts.</p>
-<div class="row"><button><b>12,400</b><br>Views</button><button><b>980</b><br>Likes</button><button><b>3</b><br>Posts</button></div>
-<p>Your device</p><p id="dev"></p>
-<p>Recent posts</p>
-<button><b>Morning walk</b><br>YouTube: 8,200 views, 610 likes</button>
-<button><b>Quick recipe</b><br>Instagram: 3,100 views, 290 likes</button>
-<button><b>Behind the scenes</b><br>TikTok: 1,100 views, 80 likes</button>
+<h1>Dashboard</h1><a class="go" href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio for real views and likes</a><p id="dev" hidden></p>
 </section>
 <aside id="mirror"><p>Live phone preview</p><div class="phone"><video id="mv" muted playsinline></video><div class="cap" id="mc"></div></div></aside>
 </main>
@@ -198,7 +207,7 @@ $('logout').onclick=()=>{if(token&&window.google)google.accounts.oauth2.revoke(t
 function fail(t){say(t);$('post').disabled=false}
 document.querySelector('nav button[data-go="3"]').addEventListener('click',summary);
 document.querySelectorAll('[data-go="3"]').forEach(b=>b.addEventListener('click',summary));
-function summary(){const f=$('file').files[0];$('sum').textContent=f?'Video: '+f.name+'. The original video is uploaded. Trim, crop, filters and captions are not applied yet.':'Pick a video first.'}
+function summary(){const f=$('file').files[0];$('sum').textContent=f?'Video: '+f.name+'. '+(edited?'Your edited video will upload.':'Original will upload. Tap Save edited video in Studio to apply edits.')+'':'Pick a video first.'}
 async function upload(token,file,meta){
  try{
   say('Starting upload...');
@@ -213,7 +222,7 @@ async function upload(token,file,meta){
  }catch(e){fail('Could not reach YouTube. Check your internet.')}
 }
 $('post').onclick=()=>{
- const f=$('file').files[0],kids=$('yt-kids').value;
+ const f=edited||$('file').files[0],kids=$('yt-kids').value;
  if(!f)return say('Pick a video first.');
  if(!kids)return say('Choose whether the video is made for kids.');
   const clean=t=>t.replace(/[<>]/g,'');
@@ -226,6 +235,54 @@ const mv=$('mv');
 function mirror(){if(mv.src!==v.src&&v.src)mv.src=v.src;mv.style.filter=v.style.filter;$('mc').textContent=$('cap').textContent;
 if(v.src){if(Math.abs(mv.currentTime-v.currentTime)>.4)mv.currentTime=v.currentTime;mv.playbackRate=v.playbackRate;if(v.paused)mv.pause();else mv.play().catch(()=>{})}}
 setInterval(mirror,300);
+let edited=null,busy=false;
+const drop=()=>{if(!busy)edited=null};
+$('file').addEventListener('change',drop);
+v.closest('section').addEventListener('click',e=>{if(e.target.matches('button')&&e.target.id!=='export'&&!e.target.dataset.go)drop()});
+v.closest('section').addEventListener('input',e=>{if(e.target.id!=='time')drop()});
+$('export').onclick=async()=>{
+ const say=t=>$('ex').textContent=t;
+ if(busy)return;if(!v.duration)return say('Pick a video first.');
+ if(!window.MediaRecorder)return say('This browser cannot export video. Try Chrome.');
+ const a=+$('start').value,b=Math.min(+$('end').value||v.duration,v.duration);if(b<=a)return say('Trim end must be after trim start.');
+ const [p,q]=($('frame').style.aspectRatio||'9/16').split('/').map(Number),c=document.createElement('canvas');
+ c.width=p>q?1280:720;c.height=Math.round(c.width*q/p);const g=c.getContext('2d');
+ busy=true;say('Saving... keep this screen open.');
+ try{
+  v.pause();if(Math.abs(v.currentTime-a)>.05){await new Promise(r=>{v.onseeked=r;v.currentTime=a});v.onseeked=null}
+  const out=c.captureStream(30);await v.play();
+  if(v.captureStream)v.captureStream().getAudioTracks().forEach(t=>out.addTrack(t));
+  const type=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm',rec=new MediaRecorder(out,{mimeType:type,videoBitsPerSecond:5e6}),parts=[];
+  rec.ondataavailable=e=>parts.push(e.data);
+  rec.onstop=()=>{busy=false;edited=new File(parts,'edited.'+type.split('/')[1],{type});const l=document.createElement('a');l.href=URL.createObjectURL(edited);l.download=edited.name;l.textContent='Download edited video';l.className='go';$('ex').textContent='Ready. It will be used for upload.';$('ex').append(l)};
+  const draw=()=>{const k=($('frame').classList.contains('fit')?Math.min:Math.max)(c.width/v.videoWidth,c.height/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;
+   g.filter='none';g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);g.filter=v.style.filter||'none';g.drawImage(v,(c.width-w)/2,(c.height-h)/2,w,h);g.filter='none';
+   g.font='bold '+Math.round(c.width/18)+'px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#fff';const t=$('cap').textContent,y=c.height*.85;g.strokeText(t,c.width/2,y,c.width-40);g.fillText(t,c.width/2,y,c.width-40);
+   say('Saving '+Math.min(100,Math.round((v.currentTime-a)/(b-a)*100))+'%');
+   if(v.currentTime>=b||v.ended){v.pause();rec.stop()}else requestAnimationFrame(draw)};
+  rec.start();draw();
+ }catch(e){busy=false;say('Could not save this video on this browser.')}
+};
+const W=$('w');W.hidden=innerWidth<1100;document.body.classList.toggle('now',W.hidden);
+$('wbtn').onclick=()=>{W.hidden=!W.hidden;document.body.classList.toggle('now',W.hidden)};
+let down='testing',up='testing',fps=0,n=0,bat='not available';
+(function f(){n++;requestAnimationFrame(f)})();
+navigator.getBattery&&navigator.getBattery().then(x=>{const u=()=>bat=Math.round(x.level*100)+'%'+(x.charging?' charging':'');u();x.onlevelchange=x.onchargingchange=u});
+async function speed(){if(document.hidden||W.hidden||busy)return;
+ try{let t=performance.now();const r=await fetch('https://speed.cloudflare.com/__down?bytes=300000',{cache:'no-store'});const l=(await r.arrayBuffer()).byteLength;down=(l*8/(performance.now()-t)/1000).toFixed(1)+' Mbps';
+ t=performance.now();await fetch('https://speed.cloudflare.com/__up',{method:'POST',body:'0'.repeat(100000)});up=(800000/(performance.now()-t)/1000).toFixed(1)+' Mbps'}catch(e){down=up='not available'}}
+setTimeout(speed,1000);setInterval(speed,30000);
+setInterval(()=>{fps=n;n=0;$('clk').textContent=new Date().toLocaleTimeString();
+ W.textContent='LIVE\nDownload: '+down+'\nUpload: '+up+'\nScreen FPS: '+fps+'\nBattery: '+bat+'\nCPU cores: '+(navigator.hardwareConcurrency||'?')+'\nGPU: '+gpu+'\nCPU/GPU load: not readable by websites'},1000);
+function wall(u){document.body.style.backgroundImage=u?'url('+u+')':''}
+wall(store('wall'));
+$('wall').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1600/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.75);wall(u);store('wall',u)};im.src=URL.createObjectURL(f)};
+$('acc').oninput=e=>look('color',e.target.value);
+function bg(x){if(x){document.body.style.backgroundColor=x;$('bgc').value=x}}
+bg(store('bg'));$('bgc').oninput=e=>{bg(e.target.value);store('bg',e.target.value)};
+document.body.classList.toggle('full',store('full')==='1');
+$('wide').onclick=()=>store('full',document.body.classList.toggle('full')?'1':'0');
+$('reset').onclick=()=>{['wall','bg','color','theme','full'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});location.reload()};
 </script>
 </body>
 </html>
